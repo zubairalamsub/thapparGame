@@ -80,7 +80,8 @@ python ctest.py practice
 ```
 
 That picks a random passage from `texts/`, drills you gap by gap, times you, scores you,
-and **logs every word you miss to `miss-log.csv`.** That log is the study list described
+and **logs every word you miss** to `~/.toefl-prep/miss-log.csv` in your home folder (kept out
+of this folder on purpose, so it never gets published with the website). That log is the study list described
 above, maintained for you.
 
 Other commands:
@@ -90,7 +91,7 @@ Other commands:
 | `python ctest.py practice` | Interactive drill on a random bundled text |
 | `python ctest.py practice article.txt` | Drill on your own text file |
 | `python ctest.py generate article.txt` | Print a gapped passage plus answer key (for paper) |
-| `python ctest.py html article.txt -o drill.html` | Export a self-contained HTML drill — open it on your phone |
+| `python ctest.py html article.txt` | Export a self-contained HTML drill — open it on your phone |
 | `python ctest.py log` | Review your misses, with repeat offenders ranked first |
 
 Useful options: `--gaps N` (default 25), `--min-len N` (default 3 — raise to 4 or 5 to skip

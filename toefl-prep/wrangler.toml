@@ -1,0 +1,5 @@
+# Cloudflare Pages project config (static site, no build step).
+# Deploy with:  npx wrangler pages deploy
+name = "toefl-prep"
+pages_build_output_dir = "."
+compatibility_date = "2025-06-01"

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complete the Words Drill</title>
+<meta name="description" content="Unlimited C-test practice for the TOEFL Complete the Words task.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>✏️</text></svg>">
+<style>
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -.01em; }
+  .lede { color: var(--muted); margin: 0 0 22px; }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted);
+          font-size: .88rem; margin: 22px 0 14px; }
+  .meta b { color: var(--fg); font-weight: 600; }
+  #paste-box[hidden] { display: none; }
+  #drill[hidden], #empty[hidden] { display: none; }
+  .log h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .log .row { margin-top: 12px; }
+  .log-empty { color: var(--muted); font-size: .9rem; margin: 6px 0 0; }
+  details summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  .result { font-family: var(--sans); font-size: .95rem; }
+  .result strong { font-size: 1.15rem; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">TOEFL Prep <span>&middot; 2026 format</span></div>
+  <nav>
+    <a href="index.html">Guides</a>
+    <a href="drill.html" aria-current="page">Drill</a>
+  </nav>
+  <button id="theme-toggle" type="button" title="Toggle light / dark">◐</button>
+</header>
+
+<div class="wrap">
+  <h1>Complete the Words</h1>
+  <p class="lede">The C-test that opens the TOEFL Reading section. Restore the missing
+  letters. Aim for about two minutes per 80-word passage &mdash; spelling counts.</p>
+
+  <div class="card">
+    <div class="row">
+      <label class="field">Passage
+        <select id="source"></select>
+      </label>
+      <label class="field">Gaps
+        <input id="gaps" type="number" min="5" max="60" value="25" style="width:5.5rem">
+      </label>
+      <label class="field">Min. word length
+        <select id="minlen">
+          <option value="3" selected>3 &mdash; authentic</option>
+          <option value="4">4</option>
+          <option value="5">5 &mdash; harder</option>
+        </select>
+      </label>
+      <button class="primary" id="new">New drill</button>
+    </div>
+    <div id="paste-box" hidden style="margin-top:14px">
+      <textarea id="paste" placeholder="Paste any paragraph of English here. The first sentence stays intact for context; gaps begin from the second."></textarea>
+    </div>
+  </div>
+
+  <p id="empty" class="note" style="margin-top:20px">Choose a passage and press <b>New drill</b>.</p>
+
+  <section id="drill" hidden>
+    <div class="meta">
+      <span>Passage: <b id="m-source">&ndash;</b></span>
+      <span><b id="m-gaps">0</b> gaps</span>
+      <span>Time: <b id="timer" class="stat">0:00</b></span>
+    </div>
+
+    <div class="passage" id="passage"></div>
+
+    <div class="drillbar">
+      <button class="primary" id="check">Check</button>
+      <button id="reveal">Reveal</button>
+      <button id="reset">Try again</button>
+      <span class="score" id="score">&nbsp;</span>
+    </div>
+
+    <div id="result" class="note result" hidden style="margin-top:14px"></div>
+  </section>
+
+  <section class="card log" style="margin-top:32px">
+    <h2>Your miss log</h2>
+    <p style="margin:0;color:var(--muted);font-size:.88rem">Every word you miss is saved
+    in this browser. The words you miss repeatedly are the ones to study.</p>
+    <div id="log-body"></div>
+    <div class="row">
+      <button id="export">Export CSV</button>
+      <button id="clear">Clear log</button>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { build, isCorrect, loadLog, appendLog, clearLog, summariseLog, toCSV }
+  from "./assets/ctest.js";
+
+const TEXTS = [
+  { file: "texts/sleep-and-memory.txt",       title: "Sleep and memory" },
+  { file: "texts/urban-heat-islands.txt",     title: "Urban heat islands" },
+  { file: "texts/printing-and-literacy.txt",  title: "Printing and literacy" },
+  { file: "texts/coral-symbiosis.txt",        title: "Coral symbiosis" },
+  { file: "texts/loss-aversion.txt",          title: "Loss aversion" },
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/* ---------- theme ---------- */
+try {
+  const t = localStorage.getItem("toefl.theme");
+  if (t) document.documentElement.dataset.theme = t;
+} catch {}
+$("theme-toggle").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("toefl.theme", root.dataset.theme); } catch {}
+});
+
+/* ---------- source picker ---------- */
+const sourceSel = $("source");
+sourceSel.add(new Option("Random passage", "__random"));
+for (const t of TEXTS) sourceSel.add(new Option(t.title, t.file));
+sourceSel.add(new Option("Paste your own…", "__paste"));
+
+sourceSel.addEventListener("change", () => {
+  $("paste-box").hidden = sourceSel.value !== "__paste";
+  if (!$("paste-box").hidden) $("paste").focus();
+});
+
+const textCache = new Map();
+async function loadText(file) {
+  if (textCache.has(file)) return textCache.get(file);
+  const res = await fetch(file);
+  if (!res.ok) throw new Error(`Could not load ${file} (${res.status})`);
+  const t = await res.text();
+  textCache.set(file, t);
+  return t;
+}
+
+/* ---------- drill state ---------- */
+let state = null;     // { text, gaps, source, logged }
+let t0 = 0, tick = null;
+
+function startTimer() {
+  clearInterval(tick);
+  t0 = Date.now();
+  const paint = () => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  paint();
+  tick = setInterval(paint, 1000);
+}
+function stopTimer() { clearInterval(tick); tick = null; }
+
+function contextOf(text, g, width = 24) {
+  const left = text.slice(Math.max(0, g.start - width), g.start).trimStart();
+  const right = text.slice(g.end, g.end + width).trimEnd();
+  return `${g.start > width ? "…" : ""}${left}[${g.kept}${"_".repeat(g.missing.length)}]${right}${g.end + width < text.length ? "…" : ""}`;
+}
+
+function render() {
+  const { text, gaps } = state;
+  const parts = [];
+  let cursor = 0;
+  for (const g of gaps) {
+    parts.push(esc(text.slice(cursor, g.start)));
+    const n = g.missing.length;
+    parts.push(
+      `<span class="kept">${esc(g.kept)}<input class="gap" type="text"` +
+      ` autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"` +
+      ` inputmode="text" aria-label="Gap ${g.index}: ${esc(g.kept)} plus ${n} letters"` +
+      ` size="${Math.max(2, n)}" style="width:${(n * 0.62 + 0.4).toFixed(2)}em"` +
+      ` placeholder="${"_".repeat(n)}" data-i="${g.index - 1}"></span>`
+    );
+    cursor = g.end;
+  }
+  parts.push(esc(text.slice(cursor)));
+
+  $("passage").innerHTML = parts.join("")
+    .split("\n\n").map((p) => `<p>${p}</p>`).join("");
+
+  const inputs = [...$("passage").querySelectorAll("input.gap")];
+  inputs.forEach((el, i) => {
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const next = inputs[i + 1];
+        if (next) next.focus(); else $("check").focus();
+      }
+    });
+  });
+
+  $("m-source").textContent = state.source;
+  $("m-gaps").textContent = gaps.length;
+  $("score").innerHTML = "&nbsp;";
+  $("result").hidden = true;
+  $("empty").hidden = true;
+  $("drill").hidden = false;
+  startTimer();
+  inputs[0]?.focus({ preventScroll: true });
+}
+
+$("new").addEventListener("click", async () => {
+  const btn = $("new");
+  btn.disabled = true;
+  try {
+    let raw, source;
+    if (sourceSel.value === "__paste") {
+      raw = $("paste").value;
+      source = "Your text";
+      if (!raw.trim()) { $("paste").focus(); return; }
+    } else {
+      const pick = sourceSel.value === "__random"
+        ? TEXTS[Math.floor(Math.random() * TEXTS.length)]
+        : TEXTS.find((t) => t.file === sourceSel.value);
+      raw = await loadText(pick.file);
+      source = pick.title;
+    }
+
+    const maxGaps = Math.min(60, Math.max(5, parseInt($("gaps").value, 10) || 25));
+    const minLen = parseInt($("minlen").value, 10) || 3;
+    const built = build(raw, { maxGaps, minLen });
+
+    if (!built.gaps.length) {
+      $("empty").hidden = false;
+      $("drill").hidden = true;
+      $("empty").textContent =
+        "That text is too short to make a drill. Try a longer paragraph, or lower the minimum word length.";
+      return;
+    }
+    state = { ...built, source, logged: false };
+    render();
+  } catch (err) {
+    $("empty").hidden = false;
+    $("drill").hidden = true;
+    $("empty").textContent = String(err.message || err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function grade({ log }) {
+  if (!state) return;
+  const inputs = [...$("passage").querySelectorAll("input.gap")];
+  let ok = 0;
+  const misses = [];
+  const today = new Date().toISOString().slice(0, 10);
+
+  inputs.forEach((el, i) => {
+    const g = state.gaps[i];
+    const hit = isCorrect(g, el.value);
+    el.classList.toggle("ok", hit);
+    el.classList.toggle("bad", !hit);
+    // Show the right answer beside a wrong one.
+    const fix = el.parentElement.querySelector(".gapfix");
+    if (fix) fix.remove();
+    if (hit) ok++;
+    else {
+      const tag = document.createElement("span");
+      tag.className = "gapfix";
+      tag.textContent = `(${g.missing})`;
+      el.after(tag);
+      misses.push({
+        date: today, source: state.source, correct: g.word,
+        given: el.value.trim(), context: contextOf(state.text, g),
+      });
+    }
+  });
+
+  const n = inputs.length;
+  const pct = Math.round((100 * ok) / n);
+  $("score").textContent = `${ok} / ${n} · ${pct}%`;
+
+  const secs = Math.round((Date.now() - t0) / 1000);
+  stopTimer();
+
+  if (log && !state.logged) {
+    const saved = appendLog(misses);
+    state.logged = true;
+    paintLog();
+    const words = misses.map((m) => `<span class="chip">${esc(m.correct)}</span>`).join("");
+    $("result").hidden = false;
+    $("result").innerHTML =
+      `<strong>${ok} / ${n}</strong> &nbsp;(${pct}%) in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` +
+      ` &mdash; ${(secs / n).toFixed(1)}s per gap.` +
+      (misses.length
+        ? `<div class="chips">${words}</div>` +
+          (saved ? "" : `<p style="margin:10px 0 0">This browser is blocking storage, so these misses were not saved.</p>`)
+        : `<p style="margin:8px 0 0">Clean sweep.</p>`);
+  }
+}
+
+$("check").addEventListener("click", () => grade({ log: true }));
+
+$("reveal").addEventListener("click", () => {
+  if (!state) return;
+  // Grade what they typed first, so revealing still logs honest misses.
+  if (!state.logged) grade({ log: true });
+  const inputs = [...$("passage").querySelectorAll("input.gap")];
+  inputs.forEach((el, i) => {
+    el.value = state.gaps[i].missing;
+    el.classList.remove("bad");
+    el.classList.add("ok");
+    el.parentElement.querySelector(".gapfix")?.remove();
+  });
+});
+
+$("reset").addEventListener("click", () => {
+  if (!state) return;
+  render();
+});
+
+/* ---------- miss log ---------- */
+function paintLog() {
+  const log = loadLog();
+  const body = $("log-body");
+  if (!log.length) {
+    body.innerHTML = `<p class="log-empty">Nothing logged yet.</p>`;
+    $("export").disabled = true;
+    $("clear").disabled = true;
+    return;
+  }
+  $("export").disabled = false;
+  $("clear").disabled = false;
+
+  const s = summariseLog(log);
+  const repeats = s.repeats.slice(0, 24)
+    .map(([w, n]) => `<span class="chip"><b>${n}&times;</b> ${esc(w)}</span>`).join("");
+  const recent = log.slice(-30).reverse()
+    .map((e) => `<span class="chip">${esc(e.correct)}</span>`).join("");
+
+  body.innerHTML =
+    `<p style="margin:12px 0 0"><b class="stat">${s.total}</b> misses &middot; ` +
+    `<b class="stat">${s.distinct}</b> distinct words &middot; ` +
+    `<b class="stat">${s.byDate.size}</b> day${s.byDate.size === 1 ? "" : "s"} of practice</p>` +
+    (repeats
+      ? `<p style="margin:14px 0 0;font-size:.88rem;color:var(--muted)">Repeat offenders &mdash; drill these first:</p><div class="chips">${repeats}</div>`
+      : "") +
+    `<details style="margin-top:14px"><summary>Most recent misses</summary><div class="chips">${recent}</div></details>`;
+}
+
+$("export").addEventListener("click", () => {
+  const blob = new Blob([toCSV(loadLog())], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `toefl-miss-log-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+$("clear").addEventListener("click", () => {
+  if (!confirm("Delete your whole miss log from this browser? This cannot be undone.")) return;
+  clearLog();
+  paintLog();
+});
+
+paintLog();
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOEFL Prep Kit</title>
+<meta name="description" content="A TOEFL iBT preparation kit written for the redesigned 2026 test format.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>📘</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">TOEFL Prep <span>&middot; 2026 format</span></div>
+  <nav>
+    <a href="index.html" aria-current="page">Guides</a>
+    <a href="drill.html">Drill</a>
+  </nav>
+  <button id="menu-toggle" type="button" aria-expanded="true">Contents</button>
+  <button id="theme-toggle" type="button" title="Toggle light / dark">◐</button>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <h2>Contents</h2>
+    <ol id="toc"></ol>
+  </aside>
+
+  <main>
+    <article class="prose" id="doc">
+      <p style="color:var(--muted)">Loading&hellip;</p>
+    </article>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@14.1.3/marked.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

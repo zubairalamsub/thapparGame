@@ -124,15 +124,17 @@ anything yourself.
 ### The drill tool
 
 Complete the Words is the most trainable task on the test and the one nobody sells
-practice for. `ctest.py` makes unlimited practice from any text, and keeps your miss log
-automatically. No dependencies — Python 3.8+.
+practice for. There are two ways to drill it, and both keep a log of every word you miss:
+
+- **On the website** — open the **Drill** page. Pick a bundled passage or paste your own
+  text. Your miss log is saved in that browser. Works on a phone.
+- **From the command line** — `ctest.py`, no dependencies, Python 3.8+:
 
 ```
 python ctest.py practice
 ```
 
-Full usage in `02-reading.md`. `python ctest.py html <file> -o drill.html` exports a
-self-contained page you can open on your phone.
+Full usage in `02-reading.md`.
 
 ---
 

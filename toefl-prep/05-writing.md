@@ -155,7 +155,7 @@ explain the situation, ask what you missed, and propose how to catch up.*
 > Thank you for your understanding.
 >
 > Best regards,
-> Zubair
+> Sam Hossain
 
 Note: all three prompt elements covered, specific details throughout (which day, which
 chapters, which office hours), appropriate register, complete conventions.

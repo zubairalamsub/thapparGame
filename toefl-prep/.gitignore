@@ -1,2 +1,5 @@
 ctest-*.html
 __pycache__/
+miss-log.csv
+.wrangler/
+.vercel/

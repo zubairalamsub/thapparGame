@@ -162,8 +162,8 @@ own silences in real time.
 
 # Pronunciation notes for Bangla speakers
 
-*Included because the context suggested this might apply to you — skip this section if your
-first language isn't Bangla or a related South Asian language.*
+*For speakers of Bangla and related South Asian languages. Skip this section if it doesn't
+apply to you.*
 
 These features affect **intelligibility**, which is explicitly scored on Listen and Repeat,
 and **clarity**, scored on the Interview. None of them is about "sounding native" — an

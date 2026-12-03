@@ -36,7 +36,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_TEXTS = HERE / "texts"
-MISS_LOG = HERE / "miss-log.csv"
+# The miss log is personal, so it lives in your home directory rather than in
+# this folder - this folder is the website, and a deploy uploads all of it.
+# Set TOEFL_MISS_LOG to put it somewhere else.
+MISS_LOG = Path(os.environ.get("TOEFL_MISS_LOG")
+                or Path.home() / ".toefl-prep" / "miss-log.csv")
 
 # A word is letters, optionally with internal apostrophes (don't, student's).
 WORD_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
@@ -190,6 +194,7 @@ LOG_FIELDS = ["date", "source", "correct", "given", "context"]
 def log_misses(rows: list[dict]) -> None:
     if not rows:
         return
+    MISS_LOG.parent.mkdir(parents=True, exist_ok=True)
     new = not MISS_LOG.exists()
     with MISS_LOG.open("a", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=LOG_FIELDS)
@@ -288,7 +293,7 @@ def cmd_practice(args) -> int:
 
     if misses:
         log_misses(misses)
-        print(f"  Logged {len(misses)} miss(es) to {MISS_LOG.name}")
+        print(f"  Logged {len(misses)} miss(es) to {MISS_LOG}")
         print("\n  Words to review:")
         for m in misses:
             print(f"    {m['correct']}")
@@ -301,7 +306,7 @@ def cmd_practice(args) -> int:
 def cmd_log(args) -> int:
     rows = load_misses()
     if not rows:
-        print(f"No misses logged yet ({MISS_LOG.name} not found).")
+        print(f"No misses logged yet ({MISS_LOG} not found).")
         return 0
 
     counts: dict[str, int] = {}
@@ -503,6 +508,12 @@ def cmd_html(args) -> int:
                 .replace("__NAME__", _html.escape(path.stem.replace("-", " "))))
 
     dest = Path(args.out) if args.out else HERE / f"ctest-{path.stem}.html"
+    # Never clobber the website's own pages.
+    protected = {(HERE / n).resolve() for n in ("index.html", "drill.html")}
+    if dest.resolve() in protected:
+        print(f"Refusing to overwrite {dest.name} - it is part of the website. "
+              f"Pick another name, e.g. -o ctest-mine.html", file=sys.stderr)
+        return 1
     dest.write_text(out_html, encoding="utf-8")
     print(f"Wrote {dest}  ({len(gaps)} gaps)")
     return 0
@@ -519,7 +530,7 @@ def main(argv=None) -> int:
                "  python ctest.py practice                 # random bundled text\n"
                "  python ctest.py practice article.txt\n"
                "  python ctest.py generate article.txt --gaps 30\n"
-               "  python ctest.py html article.txt -o drill.html\n"
+               "  python ctest.py html article.txt\n"
                "  python ctest.py log --words\n")
     sub = p.add_subparsers(dest="cmd", required=True)
 
